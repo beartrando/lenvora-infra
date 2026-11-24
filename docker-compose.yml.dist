@@ -252,12 +252,9 @@ services:
         aliases:
           - tempo
           - prometheus
+    # Distroless image (no shell/wget/curl) — in-container probes cannot run.
     healthcheck:
-      test: ["CMD-SHELL", "wget -q --spider http://127.0.0.1:4318 || exit 0"]
-      interval: 10s
-      timeout: 5s
-      retries: 3
-      start_period: 10s
+      disable: true
 
   postgres:
     image: postgres:17.6
