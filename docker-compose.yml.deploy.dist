@@ -151,11 +151,17 @@ services:
   opentelemetry-collector:
     image: otel/opentelemetry-collector-contrib:0.112.0
     container_name: lenvora-opentelemetry-collector
+    user: "0:0"  # distroless-образ (uid 10001) не может писать очередь в volume
     command: ["--config=/etc/otel-collector-config.yaml"]
     volumes:
       - ./services/observability/otel-collector/config.yaml:/etc/otel-collector-config.yaml:ro
+      - otel_queue:/var/lib/otelcol
     ports:
       - "4318:4318"
+    extra_hosts:
+      # реальные Tempo/Prometheus платформы (WireGuard wg0); для остальных сервисов это алиасы коллектора
+      - "tempo:10.100.0.1"
+      - "prometheus:10.100.0.1"
     networks:
       backend:
         aliases:
@@ -219,6 +225,9 @@ services:
       timeout: 5s
       retries: 5
 
+
+volumes:
+  otel_queue:
 
 networks:
   backend:
