@@ -73,9 +73,6 @@
     path = shared/otel
     url = git@github.com:beartrando/shared-otel.git
 
-[submodule "docs/context"]
-    path = docs/context
-    url = git@github.com:beartrando/lenvora-context.git
 [submodule "docs/wiki"]
     path = docs/wiki
     url = git@github.com:beartrando/lenvora-wiki.git
