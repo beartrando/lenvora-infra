@@ -290,25 +290,29 @@ services:
   opentelemetry-collector:
     image: otel/opentelemetry-collector-contrib:0.112.0
     container_name: lenvora-opentelemetry-collector
-    user: "0:0"  # distroless-образ (uid 10001) не может писать очередь в volume
+    restart: unless-stopped
+    # root нужен, чтобы писать персистентную очередь в именованный том
+    user: "0:0"
     command: ["--config=/etc/otel-collector-config.yaml"]
+    environment:
+      # job метрик хоста и контейнеров в Prometheus
+      HOST_METRICS_SERVICE_NAME: lenvora-host-local
     volumes:
-      - ./services/observability/otel-collector/config.yaml:/etc/otel-collector-config.yaml:ro
-      - otel_queue:/var/lib/otelcol
+      - ./services/infra/otel-collector/config.yaml:/etc/otel-collector-config.yaml:ro
+      - otel_queue:/var/lib/otelcol/queue
+      # hostmetrics: корень хоста; docker_stats: docker.sock — только чтение
+      - /:/hostfs:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
     ports:
       - "4318:4318"
-    extra_hosts:
-      # реальные Tempo/Prometheus платформы (WireGuard wg0); для остальных сервисов это алиасы коллектора
-      - "tempo:10.100.0.1"
-      - "prometheus:10.100.0.1"
+    extra_hosts: *platform-hosts
     networks:
       backend:
         aliases:
           - tempo
           - prometheus
-    # Distroless image (no shell/wget/curl) — in-container probes cannot run.
     healthcheck:
-      disable: true
+      disable: true   # distroless-образ: нет shell/wget; статус на :13133 (health_check)
 
   redis:
     image: redis:7.2

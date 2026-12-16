@@ -10,22 +10,30 @@ x-platform-hosts: &platform-hosts
 services:
   gateway:
     container_name: lenvora-gateway
+    mem_limit: 128m
+    cpus: 0.25
+    cpu_shares: 512
     image: ghcr.io/beartrando/lenvora-gateway/service:${GATEWAY_VERSION:-${DEFAULT_VERSION}}
     restart: unless-stopped
     env_file:
       - ./services/.env.gateway
+    ports:
+      - "9090:9090"
     extra_hosts: *platform-hosts
     networks:
       - backend
     healthcheck:
-      test: [ "CMD-SHELL", "wget -q --spider http://127.0.0.1:50051 || exit 1" ]
+      test: [ "CMD-SHELL", "wget -q --spider http://127.0.0.1:9090/gateway/livez || exit 1" ]
       interval: 10s
       timeout: 5s
-      retries: 5
+      retries: 10
       start_period: 20s
 
   auth:
     container_name: lenvora-auth
+    mem_limit: 112m
+    cpus: 0.25
+    cpu_shares: 512
     image: ghcr.io/beartrando/lenvora-auth/service:${AUTH_VERSION:-${DEFAULT_VERSION}}
     restart: unless-stopped
     env_file:
@@ -44,6 +52,9 @@ services:
 
   orchestration:
     container_name: lenvora-orchestration
+    mem_limit: 112m
+    cpus: 0.30
+    cpu_shares: 512
     image: ghcr.io/beartrando/lenvora-orchestration/service:${ORCHESTRATION_VERSION:-${DEFAULT_VERSION}}
     restart: unless-stopped
     env_file:
@@ -60,6 +71,9 @@ services:
 
   remy:
     container_name: lenvora-remy
+    mem_limit: 144m
+    cpus: 0.35
+    cpu_shares: 512
     image: ghcr.io/beartrando/lenvora-remy/service:${REMY_VERSION:-${DEFAULT_VERSION}}
     restart: unless-stopped
     env_file:
@@ -76,6 +90,9 @@ services:
 
   profile:
     container_name: lenvora-profile
+    mem_limit: 112m
+    cpus: 0.25
+    cpu_shares: 512
     image: ghcr.io/beartrando/lenvora-profile/service:${PROFILE_VERSION:-${DEFAULT_VERSION}}
     restart: unless-stopped
     env_file:
@@ -92,6 +109,9 @@ services:
 
   gusteau:
     container_name: lenvora-gusteau
+    mem_limit: 128m
+    cpus: 0.30
+    cpu_shares: 512
     image: ghcr.io/beartrando/lenvora-gusteau/service:${GUSTEAU_VERSION:-${DEFAULT_VERSION}}
     restart: unless-stopped
     env_file:
@@ -111,10 +131,15 @@ services:
 
   streaming:
     container_name: lenvora-streaming
+    mem_limit: 160m
+    cpus: 0.50
+    cpu_shares: 1536
     image: ghcr.io/beartrando/lenvora-streaming/service:${STREAMING_VERSION:-${DEFAULT_VERSION}}
     restart: unless-stopped
     env_file:
       - ./services/.env.streaming
+    ports:
+      - "8090:8080"
     depends_on:
       redis:
         condition: service_healthy
@@ -130,6 +155,9 @@ services:
 
   speech-to-text:
     container_name: lenvora-speech-to-text
+    mem_limit: 160m
+    cpus: 0.40
+    cpu_shares: 512
     image: ghcr.io/beartrando/lenvora-speech-to-text/service:${SPEECH_TO_TEXT_VERSION:-${DEFAULT_VERSION}}
     restart: unless-stopped
     env_file:
@@ -150,29 +178,39 @@ services:
   opentelemetry-collector:
     image: otel/opentelemetry-collector-contrib:0.112.0
     container_name: lenvora-opentelemetry-collector
-    user: "0:0"  # distroless-образ (uid 10001) не может писать очередь в volume
+    mem_limit: 256m
+    cpus: 0.35
+    cpu_shares: 512
+    restart: unless-stopped
+    # root нужен, чтобы писать персистентную очередь в именованный том
+    user: "0:0"
     command: ["--config=/etc/otel-collector-config.yaml"]
+    environment:
+      # job метрик хоста и контейнеров в Prometheus
+      HOST_METRICS_SERVICE_NAME: lenvora-host
     volumes:
-      - ./services/observability/otel-collector/config.yaml:/etc/otel-collector-config.yaml:ro
-      - otel_queue:/var/lib/otelcol
+      - ./services/infra/otel-collector/config.yaml:/etc/otel-collector-config.yaml:ro
+      - otel_queue:/var/lib/otelcol/queue
+      # hostmetrics: корень хоста; docker_stats: docker.sock — только чтение
+      - /:/hostfs:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
     ports:
       - "4318:4318"
-    extra_hosts:
-      # реальные Tempo/Prometheus платформы (WireGuard wg0); для остальных сервисов это алиасы коллектора
-      - "tempo:10.100.0.1"
-      - "prometheus:10.100.0.1"
+    extra_hosts: *platform-hosts
     networks:
       backend:
         aliases:
           - tempo
           - prometheus
-    # Distroless image (no shell/wget/curl) — in-container probes cannot run.
     healthcheck:
-      disable: true
+      disable: true   # distroless-образ: нет shell/wget; статус на :13133 (health_check)
 
   redis:
     image: redis:7.2
     container_name: lenvora-redis
+    mem_limit: 64m
+    cpus: 0.10
+    cpu_shares: 256
     restart: unless-stopped
     networks:
       - backend
