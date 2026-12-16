@@ -31,17 +31,6 @@
     path = services/server/remy
     url = git@github.com:beartrando/lenvora-remy.git
 
-
-[submodule "services/infra/devorc"]
-    path = services/infra/devorc
-    url = git@github.com:beartrando/devorc.git
-[submodule "services/infra/observability"]
-    path = services/infra/observability
-    url = git@github.com:beartrando/lenvora-observability.git
-[submodule "services/infra/kibana"]
-	path = services/infra/kibana
-	url = git@github.com:beartrando/lenvora-kibana.git
-
 [submodule "shared/persistent-logger"]
     path = shared/persistent-logger
     url = git@github.com:beartrando/shared-persistent-logger.git
@@ -87,3 +76,11 @@
 [submodule "tools/make"]
 	path = tools/make
 	url = git@github.com:beartrando/make.git
+[submodule "shared/grpc-server"]
+	path = shared/grpc-server
+	url = git@github.com:beartrando/shared-grpc-server.git
+	branch = dev
+[submodule "docs/tasks"]
+	path = docs/tasks
+	url = git@github.com:beartrando/lenvora-tasks.git
+	branch = dev

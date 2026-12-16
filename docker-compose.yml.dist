@@ -1,3 +1,12 @@
+x-platform-hosts: &platform-hosts
+  # внешняя платформа (WireGuard wg0): kafka, elastic, observability, postgres
+  - "kafka:10.100.0.1"
+  - "elasticsearch:10.100.0.1"
+  - "postgres:10.100.0.1"
+  - "pgbouncer:10.100.0.1"
+  - "tempo:10.100.0.1"
+  - "prometheus:10.100.0.1"
+
 services:
   gateway:
     build:
@@ -11,13 +20,15 @@ services:
       - "9090:9090"
     volumes:
       - ./shared:/usr/src/app/shared
+      - ./turbo.json:/usr/src/app/turbo.json:ro
       - ./services/server/gateway/src:/usr/src/app/services/server/gateway/src/
       - ./services/server/gateway/package.json:/usr/src/app/services/server/gateway/package.json
-    command: pnpm dlx turbo run dev --parallel --filter gateway
+    command: pnpm exec turbo run dev --filter gateway
+    extra_hosts: *platform-hosts
     networks:
       - backend
     healthcheck:
-      test: [ "CMD-SHELL", "wget -q --spider http://127.0.0.1:50051 || exit 1" ]
+      test: [ "CMD-SHELL", "wget -q --spider http://127.0.0.1:9090/gateway/livez || exit 1" ]
       interval: 10s
       timeout: 5s
       retries: 10
@@ -35,12 +46,21 @@ services:
       KAFKAJS_NO_PARTITIONER_WARNING: 1
     volumes:
       - ./shared:/usr/src/app/shared
+      - /usr/src/app/shared/cache-store/node_modules
+      - /usr/src/app/shared/errors/node_modules
+      - /usr/src/app/shared/grpc-client-manager/node_modules
+      - /usr/src/app/shared/grpc-server/node_modules
+      - /usr/src/app/shared/kafka-manager/node_modules
+      - /usr/src/app/shared/logger/node_modules
+      - /usr/src/app/shared/otel/node_modules
+      - /usr/src/app/shared/persistent-logger/node_modules
+      - /usr/src/app/shared/pg-boss-manager/node_modules
+      - /usr/src/app/shared/state-store/node_modules
+      - /usr/src/app/shared/timer/node_modules
       - ./services/server/auth/src:/usr/src/app/services/server/auth/src/
       - ./services/server/auth/package.json:/usr/src/app/services/server/auth/package.json
-    depends_on:
-      pgbouncer:
-        condition: service_healthy
     command: pnpm dlx turbo run dev --parallel --filter auth
+    extra_hosts: *platform-hosts
     networks:
       - backend
     healthcheck:
@@ -60,12 +80,21 @@ services:
       - services/server/orchestration/.env
     volumes:
       - ./shared:/usr/src/app/shared
+      - /usr/src/app/shared/cache-store/node_modules
+      - /usr/src/app/shared/errors/node_modules
+      - /usr/src/app/shared/grpc-client-manager/node_modules
+      - /usr/src/app/shared/grpc-server/node_modules
+      - /usr/src/app/shared/kafka-manager/node_modules
+      - /usr/src/app/shared/logger/node_modules
+      - /usr/src/app/shared/otel/node_modules
+      - /usr/src/app/shared/persistent-logger/node_modules
+      - /usr/src/app/shared/pg-boss-manager/node_modules
+      - /usr/src/app/shared/state-store/node_modules
+      - /usr/src/app/shared/timer/node_modules
       - ./services/server/orchestration/src:/usr/src/app/services/server/orchestration/src/
       - ./services/server/orchestration/package.json:/usr/src/app/services/server/orchestration/package.json
-    depends_on:
-      pgbouncer:
-        condition: service_healthy
     command: pnpm dlx turbo run dev --parallel --filter orchestration
+    extra_hosts: *platform-hosts
     networks:
       - backend
     healthcheck:
@@ -85,14 +114,23 @@ services:
       - services/server/remy/.env
     volumes:
       - ./shared:/usr/src/app/shared
+      - /usr/src/app/shared/cache-store/node_modules
+      - /usr/src/app/shared/errors/node_modules
+      - /usr/src/app/shared/grpc-client-manager/node_modules
+      - /usr/src/app/shared/grpc-server/node_modules
+      - /usr/src/app/shared/kafka-manager/node_modules
+      - /usr/src/app/shared/logger/node_modules
+      - /usr/src/app/shared/otel/node_modules
+      - /usr/src/app/shared/persistent-logger/node_modules
+      - /usr/src/app/shared/pg-boss-manager/node_modules
+      - /usr/src/app/shared/state-store/node_modules
+      - /usr/src/app/shared/timer/node_modules
       - ./services/server/remy/src:/usr/src/app/services/server/remy/src/
       - ./services/server/remy/package.json:/usr/src/app/services/server/remy/package.json
       - ./services/server/remy/jest.config.js:/usr/src/app/services/server/remy/jest.config.js
       - ./services/server/remy/jest.setup.ts:/usr/src/app/services/server/remy/jest.setup.ts
-    depends_on:
-      pgbouncer:
-        condition: service_healthy
     command: pnpm dlx turbo run dev --parallel --filter remy
+    extra_hosts: *platform-hosts
     networks:
       - backend
     healthcheck:
@@ -112,12 +150,21 @@ services:
       - services/server/profile/.env
     volumes:
       - ./shared:/usr/src/app/shared
+      - /usr/src/app/shared/cache-store/node_modules
+      - /usr/src/app/shared/errors/node_modules
+      - /usr/src/app/shared/grpc-client-manager/node_modules
+      - /usr/src/app/shared/grpc-server/node_modules
+      - /usr/src/app/shared/kafka-manager/node_modules
+      - /usr/src/app/shared/logger/node_modules
+      - /usr/src/app/shared/otel/node_modules
+      - /usr/src/app/shared/persistent-logger/node_modules
+      - /usr/src/app/shared/pg-boss-manager/node_modules
+      - /usr/src/app/shared/state-store/node_modules
+      - /usr/src/app/shared/timer/node_modules
       - ./services/server/profile/src:/usr/src/app/services/server/profile/src/
       - ./services/server/profile/package.json:/usr/src/app/services/server/profile/package.json
-    depends_on:
-      pgbouncer:
-        condition: service_healthy
     command: pnpm dlx turbo run dev --parallel --filter profile
+    extra_hosts: *platform-hosts
     networks:
       - backend
     healthcheck:
@@ -137,14 +184,24 @@ services:
       - services/server/gusteau/.env
     volumes:
       - ./shared:/usr/src/app/shared
+      - /usr/src/app/shared/cache-store/node_modules
+      - /usr/src/app/shared/errors/node_modules
+      - /usr/src/app/shared/grpc-client-manager/node_modules
+      - /usr/src/app/shared/grpc-server/node_modules
+      - /usr/src/app/shared/kafka-manager/node_modules
+      - /usr/src/app/shared/logger/node_modules
+      - /usr/src/app/shared/otel/node_modules
+      - /usr/src/app/shared/persistent-logger/node_modules
+      - /usr/src/app/shared/pg-boss-manager/node_modules
+      - /usr/src/app/shared/state-store/node_modules
+      - /usr/src/app/shared/timer/node_modules
       - ./services/server/gusteau/src:/usr/src/app/services/server/gusteau/src/
       - ./services/server/gusteau/package.json:/usr/src/app/services/server/gusteau/package.json
     depends_on:
-      pgbouncer:
-        condition: service_healthy
       redis:
         condition: service_healthy
     command: pnpm dlx turbo run dev --parallel --filter gusteau
+    extra_hosts: *platform-hosts
     networks:
       - backend
     healthcheck:
@@ -166,14 +223,24 @@ services:
       - 8090:8080
     volumes:
       - ./shared:/usr/src/app/shared
+      - /usr/src/app/shared/cache-store/node_modules
+      - /usr/src/app/shared/errors/node_modules
+      - /usr/src/app/shared/grpc-client-manager/node_modules
+      - /usr/src/app/shared/grpc-server/node_modules
+      - /usr/src/app/shared/kafka-manager/node_modules
+      - /usr/src/app/shared/logger/node_modules
+      - /usr/src/app/shared/otel/node_modules
+      - /usr/src/app/shared/persistent-logger/node_modules
+      - /usr/src/app/shared/pg-boss-manager/node_modules
+      - /usr/src/app/shared/state-store/node_modules
+      - /usr/src/app/shared/timer/node_modules
       - ./services/server/streaming/src:/usr/src/app/services/server/streaming/src/
       - ./services/server/streaming/package.json:/usr/src/app/services/server/streaming/package.json
     depends_on:
-      pgbouncer:
-        condition: service_healthy
       redis:
         condition: service_healthy
     command: pnpm dlx turbo run dev --parallel --filter streaming
+    extra_hosts: *platform-hosts
     networks:
       - backend
     healthcheck:
@@ -193,47 +260,28 @@ services:
       - services/server/speech-to-text/.env
     volumes:
       - ./shared:/usr/src/app/shared
+      - /usr/src/app/shared/cache-store/node_modules
+      - /usr/src/app/shared/errors/node_modules
+      - /usr/src/app/shared/grpc-client-manager/node_modules
+      - /usr/src/app/shared/grpc-server/node_modules
+      - /usr/src/app/shared/kafka-manager/node_modules
+      - /usr/src/app/shared/logger/node_modules
+      - /usr/src/app/shared/otel/node_modules
+      - /usr/src/app/shared/persistent-logger/node_modules
+      - /usr/src/app/shared/pg-boss-manager/node_modules
+      - /usr/src/app/shared/state-store/node_modules
+      - /usr/src/app/shared/timer/node_modules
       - ./services/server/speech-to-text/src:/usr/src/app/services/server/speech-to-text/src/
       - ./services/server/speech-to-text/package.json:/usr/src/app/services/server/speech-to-text/package.json
     depends_on:
-      pgbouncer:
-        condition: service_healthy
       redis:
         condition: service_healthy
     command: pnpm dlx turbo run dev --parallel --filter speech-to-text
+    extra_hosts: *platform-hosts
     networks:
       - backend
     healthcheck:
       test: [ "CMD-SHELL", "wget -q --spider http://127.0.0.1:50051 || exit 1" ]
-      interval: 10s
-      timeout: 5s
-      retries: 10
-      start_period: 20s
-
-  devorc:
-    build:
-      context: .
-      dockerfile: services/infra/devorc/Dockerfile
-      target: dev
-    container_name: lenvora-devorc
-    user: "1000:1000"
-    env_file:
-      - services/infra/devorc/.env
-    ports:
-      - "9091:9090"
-    environment:
-      GH_TOKEN: ${GH_TOKEN}
-      HOME: /home/node
-      CI: "true"
-    volumes:
-      - ./:/usr/src/app
-      - ${HOME}/.ssh:/home/node/.ssh:ro
-      - ${HOME}/.gitconfig:/home/node/.gitconfig:ro
-    command: pnpm dlx turbo run dev --parallel --filter devorc
-    networks:
-      - backend
-    healthcheck:
-      test: ["CMD-SHELL", "wget -q --spider http://127.0.0.1:9090/health || exit 1"]
       interval: 10s
       timeout: 5s
       retries: 10
@@ -262,49 +310,6 @@ services:
     healthcheck:
       disable: true
 
-  postgres:
-    image: postgres:17.6
-    container_name: lenvora-postgres
-    environment:
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres
-      POSTGRES_DB: postgres
-      POSTGRES_INITDB_ARGS: "--auth-host=md5"
- #   ports:
- #     - "5432:5432"
-    volumes:
-      - postgres_data:/var/lib/postgresql/data
-    # - ./services/infra/postgres/data:/var/lib/postgresql/data
-    restart: always
-    networks:
-      - backend
-    healthcheck:
-      test: [ "CMD-SHELL", "pg_isready -U postgres" ]
-      interval: 10s
-      timeout: 3s
-      retries: 5
-      start_period: 10s
-
-  pgbouncer:
-    image: edoburu/pgbouncer
-    container_name: lenvora-pgbouncer
-    volumes:
-      - ./services/infra/pgbouncer/userlist.txt:/etc/pgbouncer/userlist.txt
-      - ./services/infra/pgbouncer/pgbouncer.ini:/etc/pgbouncer/pgbouncer.ini
-    tmpfs:
-      - /var/run/pgbouncer:uid=70,gid=70,mode=0755
-    depends_on:
-      postgres:
-        condition: service_healthy
-    networks:
-      - backend
-    healthcheck:
-      test: [ "CMD-SHELL", "pg_isready -U postgres -h postgres -p 5432" ]
-      interval: 10s
-      timeout: 5s
-      retries: 5
-      start_period: 10s
-
   redis:
     image: redis:7.2
     container_name: lenvora-redis
@@ -318,7 +323,6 @@ services:
       retries: 5
 
 volumes:
-  postgres_data:
   otel_queue:
 
 networks:

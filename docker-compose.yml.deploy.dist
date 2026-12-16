@@ -1,10 +1,20 @@
+x-platform-hosts: &platform-hosts
+  # внешняя платформа (WireGuard wg0): kafka, elastic, observability, postgres
+  - "kafka:10.100.0.1"
+  - "elasticsearch:10.100.0.1"
+  - "postgres:10.100.0.1"
+  - "pgbouncer:10.100.0.1"
+  - "tempo:10.100.0.1"
+  - "prometheus:10.100.0.1"
+
 services:
   gateway:
     container_name: lenvora-gateway
-    image: ghcr.io/beartrando/lenvora-gateway/service:${GATEWAY_VERSION}
+    image: ghcr.io/beartrando/lenvora-gateway/service:${GATEWAY_VERSION:-${DEFAULT_VERSION}}
     restart: unless-stopped
     env_file:
       - ./services/.env.gateway
+    extra_hosts: *platform-hosts
     networks:
       - backend
     healthcheck:
@@ -16,15 +26,13 @@ services:
 
   auth:
     container_name: lenvora-auth
-    image: ghcr.io/beartrando/lenvora-auth/service:${AUTH_VERSION}
+    image: ghcr.io/beartrando/lenvora-auth/service:${AUTH_VERSION:-${DEFAULT_VERSION}}
     restart: unless-stopped
     env_file:
       - ./services/.env.auth
     environment:
       KAFKAJS_NO_PARTITIONER_WARNING: 1
-    depends_on:
-      pgbouncer:
-        condition: service_healthy
+    extra_hosts: *platform-hosts
     networks:
       - backend
     healthcheck:
@@ -36,13 +44,11 @@ services:
 
   orchestration:
     container_name: lenvora-orchestration
-    image: ghcr.io/beartrando/lenvora-orchestration/service:${ORCHESTRATION_VERSION}
+    image: ghcr.io/beartrando/lenvora-orchestration/service:${ORCHESTRATION_VERSION:-${DEFAULT_VERSION}}
     restart: unless-stopped
     env_file:
       - ./services/.env.orchestration
-    depends_on:
-      pgbouncer:
-        condition: service_healthy
+    extra_hosts: *platform-hosts
     networks:
       - backend
     healthcheck:
@@ -54,13 +60,11 @@ services:
 
   remy:
     container_name: lenvora-remy
-    image: ghcr.io/beartrando/lenvora-remy/service:${REMY_VERSION}
+    image: ghcr.io/beartrando/lenvora-remy/service:${REMY_VERSION:-${DEFAULT_VERSION}}
     restart: unless-stopped
     env_file:
       - ./services/.env.remy
-    depends_on:
-      pgbouncer:
-        condition: service_healthy
+    extra_hosts: *platform-hosts
     networks:
       - backend
     healthcheck:
@@ -72,13 +76,11 @@ services:
 
   profile:
     container_name: lenvora-profile
-    image: ghcr.io/beartrando/lenvora-profile/service:${PROFILE_VERSION}
+    image: ghcr.io/beartrando/lenvora-profile/service:${PROFILE_VERSION:-${DEFAULT_VERSION}}
     restart: unless-stopped
     env_file:
       - ./services/.env.profile
-    depends_on:
-      pgbouncer:
-        condition: service_healthy
+    extra_hosts: *platform-hosts
     networks:
       - backend
     healthcheck:
@@ -90,15 +92,14 @@ services:
 
   gusteau:
     container_name: lenvora-gusteau
-    image: ghcr.io/beartrando/lenvora-gusteau/service:${GUSTEAU_VERSION}
+    image: ghcr.io/beartrando/lenvora-gusteau/service:${GUSTEAU_VERSION:-${DEFAULT_VERSION}}
     restart: unless-stopped
     env_file:
       - ./services/.env.gusteau
     depends_on:
-      pgbouncer:
-        condition: service_healthy
       redis:
         condition: service_healthy
+    extra_hosts: *platform-hosts
     networks:
       - backend
     healthcheck:
@@ -110,15 +111,14 @@ services:
 
   streaming:
     container_name: lenvora-streaming
-    image: ghcr.io/beartrando/lenvora-streaming/service:${STREAMING_VERSION}
+    image: ghcr.io/beartrando/lenvora-streaming/service:${STREAMING_VERSION:-${DEFAULT_VERSION}}
     restart: unless-stopped
     env_file:
       - ./services/.env.streaming
     depends_on:
-      pgbouncer:
-        condition: service_healthy
       redis:
         condition: service_healthy
+    extra_hosts: *platform-hosts
     networks:
       - backend
     healthcheck:
@@ -130,15 +130,14 @@ services:
 
   speech-to-text:
     container_name: lenvora-speech-to-text
-    image: ghcr.io/beartrando/lenvora-speech-to-text/service:${SPEECH_TO_TEXT_VERSION}
+    image: ghcr.io/beartrando/lenvora-speech-to-text/service:${SPEECH_TO_TEXT_VERSION:-${DEFAULT_VERSION}}
     restart: unless-stopped
     env_file:
       - ./services/.env.speech-to-text
     depends_on:
-      pgbouncer:
-        condition: service_healthy
       redis:
         condition: service_healthy
+    extra_hosts: *platform-hosts
     networks:
       - backend
     healthcheck:
@@ -171,48 +170,6 @@ services:
     healthcheck:
       disable: true
 
-  postgres:
-    image: postgres:17.6
-    container_name: lenvora-postgres
-    restart: unless-stopped
-    environment:
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres
-      POSTGRES_DB: postgres
-      POSTGRES_INITDB_ARGS: "--auth-host=md5"
-    volumes:
-      - ./services/infra/postgres/data:/var/lib/postgresql/data
-#      - ./services/infra/postgres/docker-entrypoint-initdb.d:/docker-entrypoint-initdb.d
-    networks:
-      - backend
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres"]
-      interval: 10s
-      timeout: 3s
-      retries: 5
-      start_period: 10s
-
-  pgbouncer:
-    image: edoburu/pgbouncer
-    container_name: lenvora-pgbouncer
-    restart: unless-stopped
-    volumes:
-      - ./services/infra/pgbouncer/userlist.txt:/etc/pgbouncer/userlist.txt
-      - ./services/infra/pgbouncer/pgbouncer.ini:/etc/pgbouncer/pgbouncer.ini
-    tmpfs:
-      - /var/run/pgbouncer:uid=70,gid=70,mode=0755
-    depends_on:
-      postgres:
-        condition: service_healthy
-    networks:
-      - backend
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres -h postgres -p 5432"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
-      start_period: 10s
-
   redis:
     image: redis:7.2
     container_name: lenvora-redis
@@ -224,7 +181,6 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
-
 
 volumes:
   otel_queue:
