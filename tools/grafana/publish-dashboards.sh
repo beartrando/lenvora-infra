@@ -40,7 +40,8 @@ api() {
 
 # Папка
 api GET "/api/folders/${GRAFANA_FOLDER_UID}" >/dev/null
-if [[ "$STATUS" == "404" ]]; then
+# Grafana 11 на несуществующую папку отвечает 403 (folders:read), а не 404 — тогда тоже создаём
+if [[ "$STATUS" == "404" || "$STATUS" == "403" ]]; then
     body=$(node -e 'console.log(JSON.stringify({uid: process.argv[1], title: process.argv[2]}))' \
         "$GRAFANA_FOLDER_UID" "$GRAFANA_FOLDER")
     resp=$(api POST /api/folders "$body")
